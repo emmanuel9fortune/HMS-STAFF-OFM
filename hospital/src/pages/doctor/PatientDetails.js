@@ -1078,10 +1078,11 @@ function PatientDetails({handleBack, admin}) {
                         <h3 style={{ margin:'10px 0'}}>PROCEDURE FEE</h3>
                         
                         <div>
-                            <input style={{padding:'10px'}} value={fee} onChange={(e)=>setfee(e.target.value)} placeholder='Enter Procedure Fee' />
+                            <input style={{padding:'10px'}} type='number' value={fee} onChange={(e)=>setfee(e.target.value)} placeholder='Enter Procedure Fee' />
                             {
-                                fee &&
-                                <button style={{padding:'10px'}} onClick={handleFee} >SEND</button>
+                                fee && fee > 0 ?
+                                    <button style={{padding:'10px'}} onClick={handleFee} >SEND</button>
+                                : null
                             }
                         </div>
                     </div>
