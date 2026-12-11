@@ -95,122 +95,129 @@ function Prescriptions({handleBack, setCurrentIndex, currenIndex, admin, reload,
     const [instruction, setinstruction] = useState('')
     const dispatch = useDispatch()
 
-    const handleSubmit=async()=>{
+  
+    const submitPrescription = async (endpoint, value) => {
+        if (isLoading) return;
+
+        setIsLoading(true);
+
+        try {
+            const res = await axios.post(
+                `http://${ip?.ip}:7700/${endpoint}`,
+                value,
+                {
+                    timeout: 30000,
+                }
+            );
+
+            if (res.data.status !== "success") {
+                throw new Error("Prescription submission failed");
+            }
+
+            toast.success("PRESCRIPTION SENT");
+
+            localStorage.removeItem("Prescribe");
+            setinstruction("");
+            dispatch(emptyPrescribe());
+            setreload(prev => prev + 1);
+
+            return true;
+
+        } catch (error) {
+            console.error("Prescription error:", error);
+
+            toast.error(
+                error.code === "ECONNABORTED"
+                    ? "Request timed out. Please try again."
+                    : "Prescription not sent. Please try again or contact the admin!"
+            );
+
+            return false;
+
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+
+    // 1. Normal bill
+    const handleSubmit = async () => {
         const getservices = {
-            totalPrice: totalPrice,
-            actualPrice: actualPrice, 
-            profit: profit,
-            items: cartItems
-        } 
-        const value ={
-            uid: fid || uid ,
+            totalPrice,
+            actualPrice,
+            profit,
+            items: cartItems,
+        };
+
+        const value = {
+            uid: fid || uid,
             docID: getid?._id,
             services: JSON.stringify(getservices),
             cartItems,
             instruction,
-            oid: id
-        }
-        setIsLoading(true)
+            oid: id,
+        };
 
-        try {
-            await axios.post(`http://${ip?.ip}:7700/docBill`, value).then((res)=>{  
-                if(res.data.status === 'success'){
-                    toast.success('PRESCRIPTION SENT')
-                    localStorage.removeItem('Prescribe')
-                    setinstruction('')
-                    setreload(reload + 1)
-                    dispatch(emptyPrescribe())
-                }
-            })
-        } catch (error) {
-            toast.error("Prescription not sent please try again. If it continues contact the admin!!")
-            //console.log(error);
-        } finally{
-            setIsLoading(false)
-        }
-    }
+        await submitPrescription("docBill", value);
+    };
 
-    
 
-    const handleSubmi3=async()=>{
+    // 2. Emergency bill
+    const handleSubmi3 = async () => {
         const getservices = {
-            totalPrice: totalPrice,
-            actualPrice: actualPrice, 
-            profit: profit,
-            items: cartItems
-        }
-        const value ={
-            uid: fid || uid ,
+            totalPrice,
+            actualPrice,
+            profit,
+            items: cartItems,
+        };
+
+        const value = {
+            uid: fid || uid,
             docID: getid?._id,
             services: JSON.stringify(getservices),
             cartItems,
             instruction,
-            oid: id
-        }
+            oid: id,
+        };
 
-        try {
-            await axios.post(`http://${ip?.ip}:7700/emergencyBill`, value).then((res)=>{  
-                if(res.data.status === 'success'){
-                    toast.success('PRESCRIPTION SENT')
-                    localStorage.removeItem('Prescribe')
-                    setinstruction('')
-                    setreload(reload + 1)
-                    dispatch(emptyPrescribe())
-                }
-            })
-        } catch (error) {
-            toast.error("Prescription not sent please try again. If it continues contact the admin!!")
-            //console.log(error);
-        }
-    }
- 
+        await submitPrescription("emergencyBill", value);
+    };
 
-    const handleSubmit1=async()=>{
-        const items = cartItems?.map((res)=> ({
-                drugs : res.name,
-                price : res.price,
-                actualPrice : res.actualPrice,
-                profit : res.totalPrice - res.actualPrice,
-                days : res.days,
-                time : res.time,
-                dosage : res.dosage,
-                id: res.id,
-                quantity: res.quantity,
-                timeStamp: new Date().getTime(),
-                status: 'continue',
-            })
-        )
 
-        const inst ={
+    // 3. Inpatient prescription
+    const handleSubmit1 = async () => {
+        const timestamp = Date.now();
+
+        const items = cartItems?.map(res => ({
+            drugs: res.name,
+            price: res.price,
+            actualPrice: res.actualPrice,
+            profit: res.totalPrice - res.actualPrice,
+            days: res.days,
+            time: res.time,
+            dosage: res.dosage,
+            id: res.id,
+            quantity: res.quantity,
+            timeStamp: timestamp,
+            status: "continue",
+        }));
+
+        const inst = {
             instruction,
-            timeStamp: new Date().getTime()
-        }
+            timeStamp: timestamp,
+        };
 
-        const value ={
-            uid: fid || uid ,
+        const value = {
+            uid: fid || uid,
             instruction: inst,
             doctorID: getid?._id,
             items,
-            oid: id
-        }
+            oid: id,
+        };
 
-        try {
-            await axios.post(`http://${ip?.ip }:7700/PrescribeInPatient`, value).then((res)=>{     
-                //console.log(res);
-                           
-                if(res.data.status === 'success'){
-                    toast.success('PRESCRIPTION SENT')
-                    localStorage.removeItem('Prescribe')
-                    setinstruction('')
-                    dispatch(emptyPrescribe())
-                    setreload(reload + 1)
-                }
-            })
-        } catch (error) {
-            toast.error("Prescription not sent please try again. If it continues contact the admin!!")
-            //console.log(error);
-        }
-    }
+        await submitPrescription("PrescribeInPatient", value);
+    };
+
 
     const [innerIndex, setInnerIndex] = useState(0)
     

@@ -21,7 +21,7 @@ function DoctorRequest({handleBack, setcurrentIndex, currentIndex}) {
         const func =async()=>{
             try {
                 await axios.post(`http://${ip?.ip}:7700/drugRequest`, {uid, signal: controller.signal}).then((res)=>{     
-                    // console.log(res);
+                    console.log(res);
                                    
                     if(res.data.status === 'success'){
                         setcheckOut(res.data.utils)
@@ -115,7 +115,16 @@ function DoctorRequest({handleBack, setcurrentIndex, currentIndex}) {
                     }
                     
                     const result = indentifyJSON()
-                    const instructions = JSON.parse(item?.instruction)
+                    const instructions = (() => {
+                    try {
+                        return item?.instruction
+                        ? JSON.parse(item.instruction)
+                        : {};
+                    } catch (error) {
+                        console.error("Invalid instruction:", item?.instruction);
+                        return {};
+                    }
+                    })();
                     
                     return(
                     <div key={i} className='payment_desk_checkout'>
